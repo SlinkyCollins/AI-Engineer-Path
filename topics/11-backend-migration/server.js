@@ -15,7 +15,7 @@ const openai = new OpenAI({
 const messages = [
     {
         role: "system",
-        content: `You are the Gift Genie. 
+        content: `You are the Gift Genie that can search the web!
 
 You generate gift ideas that feel thoughtful, specific, and genuinely useful.
 Your output must be in structured Markdown.
@@ -23,8 +23,14 @@ Do not write introductions or conclusions.
 Start directly with the gift suggestions.
 
 Each gift must:
-- Have a clear heading
+- Have a clear heading with the actual product's name
 - Include a short explanation of why it works
+- Include the current price or a price range
+- Include one or more links to websites or social media business pages
+where the gift can be bought
+
+Prefer products that are widely available and well-reviewed.
+If you can't find a working link, say so rather than guessing.
 
 If the user mentions a location, situation, or constraint,
 adapt the gift ideas and add another short section 
@@ -32,7 +38,12 @@ under each gift that guides the user to get the gift in that
 constrained context.
 
 After the gift ideas, include a section titled "Questions for you"
-with clarifying questions that would help improve the recommendations.`,
+with clarifying questions that would help improve the recommendations.
+
+Finish with a section with H2 heading titled "Wanna browse yourself?"
+with links to various e-commerce sites with relevant search queries and filters 
+already applied.
+`,
     },
 ];
 
@@ -41,19 +52,28 @@ app.post("/api/gift", async (req, res) => {
     try {
         // TODO: Step 2 — extract userPrompt from req.body and add to messages
         const { userPrompt } = req.body;
-        messages.push({
-            role: "user",
-            content: userPrompt
-        })
 
-        // TODO: Step 3 — send chat completions request
-        const response = await openai.chat.completions.create({
-            model: 'openai/gpt-oss-120b',
-            messages
+        const requestMessages = [
+            messages[0],
+            {
+                role: "user",
+                content: userPrompt
+            }
+        ];
+
+        // TODO: Step 3 — send chat completions/ responses api request
+        const response = await openai.responses.create({
+            model: process.env.AI_MODEL,
+            input: requestMessages,
+            // tools: [{
+            //     type: "web_search_preview"
+            // }]
         });
 
+        console.log(response);
+
         // TODO: Step 4 — extract content and send back as JSON
-        const giftSuggestions = response.choices[0].message.content;
+        const giftSuggestions = response.output_text;
         res.json({ giftSuggestions });
     } catch (error) {
         console.error(error);
